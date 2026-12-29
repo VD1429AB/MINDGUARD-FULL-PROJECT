@@ -1,0 +1,48 @@
+# Environment files
+.env
+.env.local
+.env.production
+
+# Database
+*.db
+*.sqlite
+
+# Logs
+*.log
+logs/
+
+# Temporary files
+*.tmp
+*.temp
+
+# IDE files
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# PHP
+vendor/
+composer.lock
+
+# Backup files
+*.bak
+*.backup
+
+# Test files
+test_*.php
+test_*.ps1
+twilio_*.ps1
+*_test.php
+*_test.ps1
+
+# Database dumps
+*.sql
+!database/*.sql
+
+# PowerShell test scripts
+*.ps1
