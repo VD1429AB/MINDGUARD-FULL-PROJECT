@@ -2,9 +2,7 @@ name: Mobile Application Automated Testing
 
 on:
   push:
-    paths:
-      - 'MindGuard frontend/**'
-      - 'testing/mobile/**'
+    branches: [ main ]
   pull_request:
     paths:
       - 'MindGuard frontend/**'

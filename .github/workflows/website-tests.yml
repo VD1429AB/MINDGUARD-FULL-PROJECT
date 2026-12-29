@@ -2,9 +2,7 @@ name: Website Automated Testing
 
 on:
   push:
-    paths:
-      - 'mindgurad_web/**'
-      - 'testing/website/**'
+    branches: [ main ]
   pull_request:
     paths:
       - 'mindgurad_web/**'
