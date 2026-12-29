@@ -1,0 +1,30 @@
+name: Mobile Application Automated Testing
+
+on:
+  push:
+    paths:
+      - 'MindGuard frontend/**'
+      - 'testing/mobile/**'
+  pull_request:
+    paths:
+      - 'MindGuard frontend/**'
+  workflow_dispatch:
+
+jobs:
+  mobile-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install Python test dependencies
+        run: pip install -r testing/requirements.txt
+      - name: Run Mobile Test Suite (Appium/Pytest)
+        run: pytest testing/mobile/tests -v --junitxml=testing/mobile/reports/junit.xml --html=testing/mobile/reports/report.html --self-contained-html
+      - name: Upload Mobile Test Reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mobile-test-reports
+          path: testing/mobile/reports/

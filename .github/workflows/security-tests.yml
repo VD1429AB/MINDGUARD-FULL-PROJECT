@@ -1,0 +1,28 @@
+name: Security and Vulnerability Testing
+
+on:
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  security-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install dependencies
+        run: pip install -r testing/requirements.txt
+      - name: Run Security & Static Analysis Suite
+        run: pytest testing/security/scanners -v --junitxml=testing/security/reports/junit.xml --html=testing/security/reports/report.html --self-contained-html
+      - name: Upload Security Reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: security-test-reports
+          path: testing/security/reports/

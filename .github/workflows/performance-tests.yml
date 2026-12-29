@@ -1,0 +1,32 @@
+name: Load and Performance Testing
+
+on:
+  workflow_dispatch:
+    inputs:
+      users:
+        description: 'Number of simulated virtual users'
+        required: false
+        default: '10'
+      run_time:
+        description: 'Test duration (e.g. 30s)'
+        required: false
+        default: '30s'
+
+jobs:
+  performance-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install dependencies
+        run: pip install -r testing/requirements.txt
+      - name: Validate Locust script
+        run: python -m py_compile testing/performance/scripts/locustfile.py
+      - name: Upload Performance Artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: performance-test-reports
+          path: testing/performance/reports/
