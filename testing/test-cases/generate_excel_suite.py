@@ -160,48 +160,123 @@ def style_sheet(ws, rows):
     ws.conditional_formatting.add(f"K2:K{len(rows)+1}", CellIsRule(operator="equal", formula=['"Not Executed"'], fill=PatternFill(start_color="EDEDED", end_color="EDEDED", fill_type="solid"), font=Font(color="595959")))
 
 def build_dashboard(ws):
-    ws["A1"] = "MindGuard Complete Software Testing Suite - Summary Dashboard"
-    ws["A1"].font = Font(name="Calibri", size=15, bold=True, color="1F4E78")
-    ws.merge_cells("A1:H1")
+    dark_fill = PatternFill(start_color="0F172A", end_color="0F172A", fill_type="solid")
+    section_fill = PatternFill(start_color="1E293B", end_color="1E293B", fill_type="solid")
+    indigo_fill = PatternFill(start_color="3730A3", end_color="3730A3", fill_type="solid")
+    soft_indigo = PatternFill(start_color="E0E7FF", end_color="E0E7FF", fill_type="solid")
+    kpi_label_fill = PatternFill(start_color="E2E8F0", end_color="E2E8F0", fill_type="solid")
+    zebra_fill = PatternFill(start_color="F8FAFC", end_color="F8FAFC", fill_type="solid")
 
-    headers = ["Category", "Worksheet", "Total Cases", "Executed", "Passed", "Failed", "Blocked", "Not Executed", "Pass %", "Progress %"]
+    ws.merge_cells("A1:J1")
+    ws["A1"] = "MindGuard Software Testing Suite — Summary Dashboard"
+    ws["A1"].font = Font(name="Calibri", size=15, bold=True, color="FFFFFF")
+    ws["A1"].fill = dark_fill
+    ws["A1"].alignment = Alignment(horizontal="left", vertical="center")
+    ws.row_dimensions[1].height = 30
+
+    ws.merge_cells("A2:J2")
+    ws["A2"] = "All counts, pass percentages, and progress indicators are driven by live Excel formulas across 1,200 unique test cases."
+    ws["A2"].font = Font(name="Calibri", size=10, italic=True, color="1E293B")
+    ws["A2"].fill = soft_indigo
+
+    kpis = [
+        ("A4:B4", "A5:B5", "TOTAL TEST CASES", "=SUM(B9:B12)", "#,##0"),
+        ("C4:D4", "C5:D5", "EXECUTED", "=SUM(C9:C12)", "#,##0"),
+        ("E4:F4", "E5:F5", "PASSED", "=SUM(D9:D12)", "#,##0"),
+        ("G4:H4", "G5:H5", "FAILED / BLOCKED", "=SUM(E9:E12)+SUM(F9:F12)", "#,##0"),
+        ("I4:J4", "I5:J5", "PASS RATE", "=IFERROR(SUM(D9:D12)/SUM(C9:C12),0)", "0.0%"),
+    ]
+    for lbl_rng, val_rng, lbl, formula, num_fmt in kpis:
+        ws.merge_cells(lbl_rng)
+        ws.merge_cells(val_rng)
+        top_cell = ws[lbl_rng.split(":")[0]]
+        val_cell = ws[val_rng.split(":")[0]]
+        top_cell.value = lbl
+        top_cell.font = Font(name="Calibri", size=9, bold=True, color="334155")
+        top_cell.fill = kpi_label_fill
+        top_cell.alignment = Alignment(horizontal="center", vertical="center")
+        val_cell.value = formula
+        val_cell.font = Font(name="Calibri", size=16, bold=True, color="0F172A")
+        val_cell.alignment = Alignment(horizontal="center", vertical="center")
+        val_cell.number_format = num_fmt
+
+    ws.merge_cells("A7:J7")
+    ws["A7"] = "1. Suite-Wise Execution Summary"
+    ws["A7"].font = Font(name="Calibri", size=11, bold=True, color="FFFFFF")
+    ws["A7"].fill = section_fill
+
+    headers = ["Test Suite Worksheet", "Total", "Executed", "Passed", "Failed", "Blocked", "Not Executed", "Pass %", "Exec %", "Execution Progress"]
     for idx, h in enumerate(headers, start=1):
-        c = ws.cell(row=3, column=idx, value=h)
-        c.font = Font(name="Calibri", size=11, bold=True, color="FFFFFF")
-        c.fill = PatternFill(start_color="1F4E78", end_color="1F4E78", fill_type="solid")
+        c = ws.cell(row=8, column=idx, value=h)
+        c.font = Font(name="Calibri", size=10, bold=True, color="FFFFFF")
+        c.fill = indigo_fill
         c.alignment = Alignment(horizontal="center", vertical="center")
 
     sheets = [
-        ("Mobile Application Testing", "Mobile Application Testing"),
-        ("Website Testing", "Website Testing"),
-        ("Security Testing", "Security Testing"),
-        ("Load and Performance Testing", "Load and Performance Testing"),
+        "Mobile Application Testing",
+        "Website Testing",
+        "Security Testing",
+        "Load and Performance Testing",
     ]
-    for r_offset, (label, sname) in enumerate(sheets, start=4):
-        ws.cell(row=r_offset, column=1, value=label)
-        ws.cell(row=r_offset, column=2, value=sname)
-        ws.cell(row=r_offset, column=3, value=f"=COUNTA('{sname}'!A2:A301)")
-        ws.cell(row=r_offset, column=4, value=f"=C{r_offset}-H{r_offset}")
-        ws.cell(row=r_offset, column=5, value=f'=COUNTIF(\'{sname}\'!K2:K301,"Passed")')
-        ws.cell(row=r_offset, column=6, value=f'=COUNTIF(\'{sname}\'!K2:K301,"Failed")')
-        ws.cell(row=r_offset, column=7, value=f'=COUNTIF(\'{sname}\'!K2:K301,"Blocked")')
-        ws.cell(row=r_offset, column=8, value=f'=COUNTIF(\'{sname}\'!K2:K301,"Not Executed")')
-        ws.cell(row=r_offset, column=9, value=f"=IF(D{r_offset}=0,0,E{r_offset}/D{r_offset})")
-        ws.cell(row=r_offset, column=10, value=f"=IF(C{r_offset}=0,0,D{r_offset}/C{r_offset})")
-        ws.cell(row=r_offset, column=9).number_format = "0.0%"
-        ws.cell(row=r_offset, column=10).number_format = "0.0%"
+    for r_offset, sname in enumerate(sheets, start=9):
+        ws.cell(row=r_offset, column=1, value=sname)
+        ws.cell(row=r_offset, column=2, value=f"=COUNTA('{sname}'!A2:A301)").number_format = "#,##0"
+        ws.cell(row=r_offset, column=3, value=f"=B{r_offset}-G{r_offset}").number_format = "#,##0"
+        ws.cell(row=r_offset, column=4, value=f'=COUNTIF(\'{sname}\'!K2:K301,"Passed")').number_format = "#,##0"
+        ws.cell(row=r_offset, column=5, value=f'=COUNTIF(\'{sname}\'!K2:K301,"Failed")').number_format = "#,##0"
+        ws.cell(row=r_offset, column=6, value=f'=COUNTIF(\'{sname}\'!K2:K301,"Blocked")').number_format = "#,##0"
+        ws.cell(row=r_offset, column=7, value=f'=COUNTIF(\'{sname}\'!K2:K301,"Not Executed")').number_format = "#,##0"
+        ws.cell(row=r_offset, column=8, value=f"=IFERROR(D{r_offset}/C{r_offset},0)").number_format = "0.0%"
+        ws.cell(row=r_offset, column=9, value=f"=IFERROR(C{r_offset}/B{r_offset},0)").number_format = "0.0%"
+        ws.cell(row=r_offset, column=10, value=f'=REPT("█",ROUND(I{r_offset}*20,0))&REPT("░",20-ROUND(I{r_offset}*20,0))')
+        if r_offset % 2 == 0:
+            for col in range(1, 11):
+                ws.cell(row=r_offset, column=col).fill = zebra_fill
 
-    ws.cell(row=8, column=1, value="TOTAL").font = Font(bold=True)
-    for col in range(3, 9):
+    ws.cell(row=13, column=1, value="TOTAL ALL SUITES").font = Font(bold=True)
+    for col in range(2, 8):
         col_ltr = get_column_letter(col)
-        c = ws.cell(row=8, column=col, value=f"=SUM({col_ltr}4:{col_ltr}7)")
+        c = ws.cell(row=13, column=col, value=f"=SUM({col_ltr}9:{col_ltr}12)")
         c.font = Font(bold=True)
-    ws.cell(row=8, column=9, value="=IF(D8=0,0,E8/D8)").number_format = "0.0%"
-    ws.cell(row=8, column=10, value="=IF(C8=0,0,D8/C8)").number_format = "0.0%"
-    ws.cell(row=8, column=9).font = Font(bold=True)
-    ws.cell(row=8, column=10).font = Font(bold=True)
+        c.number_format = "#,##0"
+    ws.cell(row=13, column=8, value="=IFERROR(D13/C13,0)").number_format = "0.0%"
+    ws.cell(row=13, column=9, value="=IFERROR(C13/B13,0)").number_format = "0.0%"
+    ws.cell(row=13, column=10, value='=REPT("█",ROUND(I13*20,0))&REPT("░",20-ROUND(I13*20,0))')
+    for col in range(1, 11):
+        ws.cell(row=13, column=col).fill = soft_indigo
+        ws.cell(row=13, column=col).font = Font(bold=True)
 
-    for i, w in enumerate([30, 30, 14, 12, 12, 12, 12, 14, 12, 14], start=1):
+    # Section 2 & 3: Priority & Severity Breakdown
+    ws.merge_cells("A15:E15")
+    ws["A15"] = "2. Priority Breakdown"
+    ws["A15"].font = Font(name="Calibri", size=11, bold=True, color="FFFFFF")
+    ws["A15"].fill = section_fill
+
+    ws.merge_cells("F15:J15")
+    ws["F15"] = "3. Severity Breakdown"
+    ws["F15"].font = Font(name="Calibri", size=11, bold=True, color="FFFFFF")
+    ws["F15"].fill = section_fill
+
+    for idx, h in enumerate(["Priority", "Mobile", "Website", "Security", "Total", "Severity", "Security", "Perf", "All Suites", "% Share"], start=1):
+        c = ws.cell(row=16, column=idx, value=h)
+        c.font = Font(name="Calibri", size=10, bold=True, color="FFFFFF")
+        c.fill = indigo_fill
+        c.alignment = Alignment(horizontal="center", vertical="center")
+
+    for idx, lvl in enumerate(["Critical", "High", "Medium", "Low"], start=17):
+        ws.cell(row=idx, column=1, value=lvl)
+        ws.cell(row=idx, column=2, value=f'=COUNTIF(\'Mobile Application Testing\'!L2:L301,"{lvl}")').number_format = "#,##0"
+        ws.cell(row=idx, column=3, value=f'=COUNTIF(\'Website Testing\'!L2:L301,"{lvl}")').number_format = "#,##0"
+        ws.cell(row=idx, column=4, value=f'=COUNTIF(\'Security Testing\'!L2:L301,"{lvl}")').number_format = "#,##0"
+        ws.cell(row=idx, column=5, value=f"=B{idx}+C{idx}+D{idx}+COUNTIF('Load and Performance Testing'!L2:L301,\"{lvl}\")").number_format = "#,##0"
+
+        ws.cell(row=idx, column=6, value=lvl)
+        ws.cell(row=idx, column=7, value=f'=COUNTIF(\'Security Testing\'!M2:M301,"{lvl}")').number_format = "#,##0"
+        ws.cell(row=idx, column=8, value=f'=COUNTIF(\'Load and Performance Testing\'!M2:M301,"{lvl}")').number_format = "#,##0"
+        ws.cell(row=idx, column=9, value=f'=COUNTIF(\'Mobile Application Testing\'!M2:M301,"{lvl}")+COUNTIF(\'Website Testing\'!M2:M301,"{lvl}")+COUNTIF(\'Security Testing\'!M2:M301,"{lvl}")+COUNTIF(\'Load and Performance Testing\'!M2:M301,"{lvl}")').number_format = "#,##0"
+        ws.cell(row=idx, column=10, value=f"=IFERROR(I{idx}/B13,0)").number_format = "0.0%"
+
+    for i, w in enumerate([32, 14, 14, 14, 14, 14, 14, 12, 12, 24], start=1):
         ws.column_dimensions[get_column_letter(i)].width = w
 
 def main():
