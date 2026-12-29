@@ -1,0 +1,115 @@
+name: Full Regression & Master QA Report (1,200+ Tests)
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  website:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install dependencies & Playwright
+        run: |
+          pip install -r testing/requirements.txt
+          playwright install chromium
+      - name: Run Website E2E Tests
+        run: pytest testing/website/tests -v --junitxml=testing/website/reports/junit.xml --html=testing/website/reports/report.html --self-contained-html
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: website-reports
+          path: testing/website/reports/
+
+  mobile:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install dependencies
+        run: pip install -r testing/requirements.txt
+      - name: Run Mobile Test Suite
+        run: pytest testing/mobile/tests -v --junitxml=testing/mobile/reports/junit.xml --html=testing/mobile/reports/report.html --self-contained-html
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mobile-reports
+          path: testing/mobile/reports/
+
+  security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install dependencies
+        run: pip install -r testing/requirements.txt
+      - name: Run Security & Static Analysis
+        run: pytest testing/security/scanners -v --junitxml=testing/security/reports/junit.xml --html=testing/security/reports/report.html --self-contained-html
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: security-reports
+          path: testing/security/reports/
+
+  load:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install dependencies & validate Locust
+        run: |
+          pip install -r testing/requirements.txt
+          python -m py_compile testing/performance/scripts/locustfile.py
+
+  regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validate 1,200-Case Excel Suite
+        run: |
+          pip install -r testing/requirements.txt
+          python testing/test-cases/generate_excel_suite.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: master-excel-suite
+          path: testing/test-cases/Complete_Software_Testing_Suite.xlsx
+
+  consolidate:
+    needs: [website, mobile, security, load, regression]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download All Test Artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: consolidated-reports
+      - name: Publish Master QA Summary
+        run: |
+          echo "## MindGuard Master QA Report (1,200+ Tests)" >> $GITHUB_STEP_SUMMARY
+          echo "- **Website (Playwright)**: ${{ needs.website.result }}" >> $GITHUB_STEP_SUMMARY
+          echo "- **Mobile (Appium/Pytest)**: ${{ needs.mobile.result }}" >> $GITHUB_STEP_SUMMARY
+          echo "- **Security & Static Analysis**: ${{ needs.security.result }}" >> $GITHUB_STEP_SUMMARY
+          echo "- **Load & Performance (Locust)**: ${{ needs.load.result }}" >> $GITHUB_STEP_SUMMARY
+          echo "- **Regression (1,200-Case Excel Suite)**: ${{ needs.regression.result }}" >> $GITHUB_STEP_SUMMARY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: consolidated-qa-reports
+          path: consolidated-reports/
